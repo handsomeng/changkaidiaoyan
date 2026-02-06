@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>敞开酒馆 · 老友回音</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM UMD -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel for JSX -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    body {
+      font-family: 'Times New Roman', serif;
+      background-color: #0a0a0a;
+      color: #e4e4e7;
+    }
+
+    .font-sans {
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    /* Custom Animations */
+    .fade-in {
+      animation: fadeIn 0.5s ease-out forwards;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .slide-in {
+      animation: slideIn 0.4s ease-out forwards;
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: translateX(20px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateX(0);
+      }
+    }
+
+    .spin {
+      animation: spin 1s linear infinite;
+    }
+
+    @keyframes spin {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+  </style>
+</head>
+
+<body class="overflow-hidden">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    // --- Icons (SVG Components) ---
+    const IconUser = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><line x1="19" x2="19" y1="8" y2="14" /><line x1="22" x2="16" y1="11" y2="11" /></svg>
+    );
+    const IconWine = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M8 22h8" /><path d="M7 10h10" /><path d="M12 15v7" /><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5Z" /></svg>
+    );
+    const IconSparkles = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z" /><path d="M5 3v4" /><path d="M9 3v4" /><path d="M3 5h4" /><path d="M3 9h4" /></svg>
+    );
+    const IconStar = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" /></svg>
+    );
+    const IconMessage = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></svg>
+    );
+    const IconHeart = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z" /></svg>
+    );
+    const IconClock = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+    );
+    const IconCheck = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+    );
+    const IconChevronLeft = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+    );
+    const IconChevronRight = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6" /></svg>
+    );
+    const IconSuccess = () => (
+      <svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="#D4AF37" strokeWidth="1" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></svg>
+    );
+
+    // --- Main App ---
+    const App = () => {
+      const [step, setStep] = useState(0);
+      const [answers, setAnswers] = useState({});
+      const [isSubmitting, setIsSubmitting] = useState(false);
+      const [animClass, setAnimClass] = useState("fade-in");
+
+      const webhookUrl = "https://open.feishu.cn/open-apis/bot/v2/hook/33407926-ebbb-4829-a8c6-37c958f0ab24";
+
+      // 当 step 变化时，触发重绘动画
+      useEffect(() => {
+        setAnimClass("");
+        const timer = setTimeout(() => setAnimClass("slide-in"), 10);
+        return () => clearTimeout(timer);
+      }, [step]);
+
+      // 问题配置
+      const questions = [
+        {
+          id: 'channel',
+          type: 'choice',
+          Icon: IconUser,
+          title: "初次见面...",
+          subtitle: "你是通过什么渠道认识“敞开”的？",
+          options: ['朋友圈/文章', '朋友推荐', '点评/小红书', '路过好奇', '其他社群']
+        },
+        {
+          id: 'purpose',
+          type: 'choice',
+          Icon: IconWine,
+          title: "核心驱动力",
+          subtitle: "你最近一次来敞开，主要是为了？",
+          options: ['听干货', '感受氛围', '社交链接', '纯粹放松']
+        },
+        {
+          id: 'interests',
+          type: 'multi-choice',
+          Icon: IconSparkles,
+          title: "你的兴趣点",
+          subtitle: "你通常对哪类活动最感兴趣？(多选)",
+          options: ['搞钱实战派', '人文故事派', '身心体验派', '轻松社交派', '技能硬核派']
+        },
+        {
+          id: 'rating',
+          type: 'rating',
+          Icon: IconStar,
+          title: "活动体验",
+          subtitle: "回想你参加过的活动，整体满意度如何？",
+          options: [1, 2, 3, 4, 5]
+        },
+        {
+          id: 'feedback',
+          type: 'multi-choice',
+          Icon: IconMessage,
+          title: "体验细节",
+          subtitle: "抛开活动内容，有没有想吐槽的？(多选)",
+          options: ['酒水/餐食', '空间环境', '服务态度', '配套设施', '无槽点']
+        },
+        {
+          id: 'nps',
+          type: 'choice',
+          Icon: IconHeart,
+          title: "灵魂拷问",
+          subtitle: "你会愿意向身边的朋友推荐敞开酒馆吗？",
+          options: ['按头安利', '理性支持', '应该不会', '绝对不会']
+        },
+        {
+          id: 'change',
+          type: 'choice',
+          Icon: IconClock,
+          title: "期望改进",
+          subtitle: "如果可以决定，你最希望敞开做哪一个改变？",
+          options: ['嘉宾更大咖', '链接更直接', '门槛更精准', '福利更多', '场景更丰富']
+        },
+        {
+          id: 'open_text',
+          type: 'text',
+          Icon: IconMessage,
+          title: "悄悄话",
+          subtitle: "最后，对“敞开”有什么想说的？（填完有惊喜）",
+          placeholder: "在这里写下您的建议..."
+        }
+      ];
+
+      const handleNext = () => {
+        if (step < questions.length) {
+          setStep(step + 1);
+        } else {
+          submitSurvey();
+        }
+      };
+
+      // 自动跳转
+      const autoNext = () => {
+        setTimeout(() => {
+          setStep(s => {
+            if (s < questions.length) return s + 1;
+            submitSurvey();
+            return s;
+          });
+        }, 300);
+      };
+
+      const handleBack = () => {
+        if (step > 0) {
+          setAnimClass("fade-in");
+          setStep(step - 1);
+        }
+      };
+
+      const updateAnswer = (id, value) => {
+        const currentQ = questions[step - 1];
+
+        if (currentQ.type === 'multi-choice') {
+          const currentVals = answers[id] || [];
+          if (currentVals.includes(value)) {
+            setAnswers({ ...answers, [id]: currentVals.filter(v => v !== value) });
+          } else {
+            setAnswers({ ...answers, [id]: [...currentVals, value] });
+          }
+        } else {
+          setAnswers({ ...answers, [id]: value });
+          // Auto advance for single choice
+          if (currentQ.type === 'choice' || currentQ.type === 'rating') {
+            autoNext();
+          }
+        }
+      };
+
+      const submitSurvey = async () => {
+        if (isSubmitting) return; // Prevent double submit
+        setIsSubmitting(true);
+
+        // Format message for Feishu
+        const messageContent = {
+          msg_type: "text",
+          content: {
+            text: "📝 新的回音已送达：\n\n" +
+              questions.map(q => {
+                const ans = answers[q.id];
+                const ansStr = Array.isArray(ans) ? ans.join(", ") : ans;
+                return `【${q.title}】: ${ansStr || '未填写'}`;
+              }).join("\n")
+          }
+        };
+
+        try {
+          // Try sending to webhook
+          await fetch(webhookUrl, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            mode: 'no-cors',
+            body: JSON.stringify(messageContent)
+          });
+        } catch (error) {
+          console.error("Submission error:", error);
+        }
+
+        // Always show success screen after delay
+        setTimeout(() => {
+          setIsSubmitting(false);
+          setStep(questions.length + 1);
+        }, 1000);
+      };
+
+      const progress = questions.length > 0 ? (step / questions.length) * 100 : 0;
+      const currentQ = questions[step - 1];
+
+      // Check if answered
+      const hasAnswered = () => {
+        if (step <= 0 || step > questions.length) return false;
+        const val = answers[currentQ.id];
+        if (currentQ.type === 'text') return true;
+        if (currentQ.type === 'multi-choice') return Array.isArray(val) && val.length > 0;
+        return !!val;
+      };
+
+      return (
+        <div className="min-h-screen bg-[#0a0a0a] text-zinc-200 font-serif selection:bg-[#D4AF37] selection:text-black flex flex-col items-center justify-center p-6 relative">
+
+          {/* Bg Texture */}
+          <div className="absolute inset-0 opacity-10 pointer-events-none"
+            style={{ backgroundImage: `radial-gradient(circle at 50% 50%, #222 1px, transparent 1px)`, backgroundSize: '40px 40px' }}></div>
+
+          <div className="absolute top-0 left-0 w-full h-1 bg-zinc-800 transition-all duration-500">
+            <div
+              className="h-full bg-[#D4AF37] transition-all duration-500"
+              style={{ width: `${progress}%` }}
+            />
+          </div>
+
+          <main className="w-full max-w-2xl z-10 min-h-[500px] flex flex-col justify-center">
+
+            {/* Welcome Screen */}
+            {step === 0 && (
+              <div className="text-center space-y-8 fade-in">
+                <div className="inline-block rounded-full mb-4 overflow-hidden border border-[#D4AF37]/30 p-1">
+                  {/* Logo Replacement */}
+                  <img src="敞开 logo.jpg" alt="Logo" className="w-24 h-24 rounded-full object-cover" />
+                </div>
+                <h1 className="text-4xl md:text-6xl font-light tracking-tighter uppercase leading-tight">
+                  敞开酒馆 · <span className="text-[#D4AF37]">老友回音</span>
+                </h1>
+                <p className="text-zinc-400 text-lg max-w-md mx-auto font-sans font-light tracking-widest uppercase leading-relaxed">
+                  为了让这个“全球创造者的线下入口”更好玩、更懂你。<br />我们想听听你的真心话。
+                </p>
+                <button
+                  onClick={() => setStep(1)}
+                  className="mt-12 px-10 py-4 bg-[#D4AF37] text-black font-sans font-bold tracking-widest uppercase hover:bg-white transition-colors duration-500 rounded-sm"
+                >
+                  开启回音
+                </button>
+              </div>
+            )}
+
+            {/* Question Screen */}
+            {step > 0 && step <= questions.length && (
+              <div key={step} className={`space-y-10 ${animClass}`}>
+                <div className="flex items-center gap-4 text-[#D4AF37]/60">
+                  <div className="p-2 border border-[#D4AF37]/20 rounded-lg">
+                    <currentQ.Icon />
+                  </div>
+                  <span className="font-sans text-xs tracking-widest uppercase">Question {step} / {questions.length}</span>
+                </div>
+
+                <div className="space-y-4">
+                  <h2 className="text-4xl md:text-5xl font-light leading-tight">{currentQ.title}</h2>
+                  <p className="text-zinc-500 text-lg font-light">{currentQ.subtitle}</p>
+                </div>
+
+                <div className="pt-6">
+                  {/* Rating Type */}
+                  {currentQ.type === 'rating' && (
+                    <div className="flex gap-4 md:gap-8 justify-between">
+                      {currentQ.options.map((val) => (
+                        <button
+                          key={val}
+                          onClick={() => updateAnswer(currentQ.id, val)}
+                          className={`group relative flex-1 aspect-square border transition-all flex items-center justify-center rounded-sm
+                                ${answers[currentQ.id] === val ? 'border-[#D4AF37] bg-[#D4AF37]/10' : 'border-zinc-800 hover:border-zinc-600'}`}
+                        >
+                          <span className={`text-2xl ${answers[currentQ.id] === val ? 'text-[#D4AF37]' : 'text-zinc-600'}`}>{val}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Choice Type */}
+                  {currentQ.type === 'choice' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {currentQ.options.map((opt) => (
+                        <button
+                          key={opt}
+                          onClick={() => updateAnswer(currentQ.id, opt)}
+                          className={`px-6 py-4 text-left border hover:border-zinc-500 transition-all font-sans rounded-sm
+                                ${answers[currentQ.id] === opt ? 'border-[#D4AF37] bg-[#D4AF37]/10 text-[#D4AF37]' : 'border-zinc-800 text-zinc-400'}`}
+                        >
+                          {opt}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Multi-Choice Type */}
+                  {currentQ.type === 'multi-choice' && (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {currentQ.options.map((opt) => {
+                        const isSelected = (answers[currentQ.id] || []).includes(opt);
+                        return (
+                          <button
+                            key={opt}
+                            onClick={() => updateAnswer(currentQ.id, opt)}
+                            className={`px-6 py-4 text-left border hover:border-zinc-500 transition-all font-sans flex justify-between items-center group rounded-sm
+                                  ${isSelected ? 'border-[#D4AF37] bg-[#D4AF37]/10 text-[#D4AF37]' : 'border-zinc-800 text-zinc-400'}`}
+                          >
+                            {opt}
+                            <div className={`w-4 h-4 rounded-full border flex items-center justify-center 
+                                  ${isSelected ? 'border-[#D4AF37] bg-[#D4AF37]' : 'border-zinc-600 group-hover:border-zinc-400'}`}>
+                              {isSelected && <IconCheck size={12} className="text-black w-3 h-3" />}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Text Type */}
+                  {currentQ.type === 'text' && (
+                    <textarea
+                      rows={4}
+                      placeholder={currentQ.placeholder}
+                      value={answers[currentQ.id] || ''}
+                      onChange={(e) => updateAnswer(currentQ.id, e.target.value)}
+                      className="w-full bg-transparent border-b border-zinc-800 focus:border-[#D4AF37] outline-none py-4 text-xl font-light placeholder:text-zinc-800 transition-colors resize-none text-[#D4AF37]"
+                    />
+                  )}
+                </div>
+
+                <div className="flex justify-between items-center pt-12">
+                  <button
+                    onClick={handleBack}
+                    className="flex items-center gap-2 text-zinc-500 hover:text-white transition-colors uppercase font-sans tracking-widest text-sm"
+                  >
+                    <IconChevronLeft /> 返回
+                  </button>
+                  <button
+                    disabled={!hasAnswered()}
+                    onClick={handleNext}
+                    className={`px-10 py-4 flex items-center gap-3 font-sans font-bold tracking-widest uppercase transition-all rounded-sm ${!hasAnswered()
+                      ? 'opacity-30 cursor-not-allowed text-zinc-600 border border-zinc-800'
+                      : 'bg-white text-black hover:bg-[#D4AF37]'
+                      }`}
+                  >
+                    {step === questions.length ? '完成提交' : '下一题'}
+                    <IconChevronRight />
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Success Screen */}
+            {step > questions.length && (
+              <div className="text-center space-y-6 fade-in">
+                <div className="flex justify-center mb-8">
+                  <IconSuccess />
+                </div>
+                <h2 className="text-4xl font-light">回音已收到</h2>
+                <p className="text-zinc-500 max-w-sm mx-auto">
+                  您的反馈已存入我们的“黑金档案”。<br /><br />
+                  <span className="text-[#D4AF37]">✨ 老友谢礼 ✨</span><br />
+                  凭此页面截图，下次到店送一份【隐藏款小吃】或【指定特调升杯】。
+                </p>
+                <div className="pt-10">
+                  <button
+                    onClick={() => window.location.reload()}
+                    className="px-8 py-3 border border-zinc-800 text-zinc-400 hover:text-white hover:border-zinc-500 transition-all font-sans uppercase text-xs tracking-widest rounded-sm"
+                  >
+                    返回首页
+                  </button>
+                </div>
+              </div>
+            )}
+
+          </main>
+
+          {/* Footer */}
+          <footer className="absolute bottom-10 w-full text-center">
+            <p className="text-[10px] text-zinc-700 font-sans tracking-[0.4em] uppercase">
+              EST. 2026 — Changkai & Friends
+            </p>
+          </footer>
+
+          {/* Loading Overlay */}
+          {isSubmitting && (
+            <div className="absolute inset-0 z-50 bg-black/80 flex flex-col items-center justify-center backdrop-blur-sm">
+              <div className="w-12 h-12 border-2 border-[#D4AF37] border-t-transparent rounded-full spin"></div>
+              <p className="mt-4 font-sans tracking-widest uppercase text-xs text-[#D4AF37]">正在存入档案...</p>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+
+</html>
